@@ -13,7 +13,7 @@ import (
 	"github.com/gesparza8138/aws-messaging-mcp/internal/testkeys"
 )
 
-func browserHandler(t *testing.T, resource string, browser http.Handler) (http.Handler, *testkeys.Keys) {
+func browserHandler(t *testing.T, resource string, browser http.Handler) http.Handler {
 	t.Helper()
 	keys, err := testkeys.New(issuer, clientID)
 	if err != nil {
@@ -23,7 +23,7 @@ func browserHandler(t *testing.T, resource string, browser http.Handler) (http.H
 		Settings: settings.Settings{PublicBaseURL: "https://x.test", CognitoIssuer: issuer, MCPResourceURL: "https://x.test/mcp/", BrowserResourceURL: resource},
 		Verifier: auth.NewVerifier(issuer, []string{clientID}, keys.Provider()),
 		Browser:  browser,
-	}), keys
+	})
 }
 
 func get(h http.Handler, method, path string) *httptest.ResponseRecorder {
@@ -34,7 +34,7 @@ func get(h http.Handler, method, path string) *httptest.ResponseRecorder {
 
 func TestBrowserMetadata(t *testing.T) {
 	const doc = "/.well-known/oauth-protected-resource/browser/mcp"
-	h, _ := browserHandler(t, "https://x.test/browser/mcp", nil)
+	h := browserHandler(t, "https://x.test/browser/mcp", nil)
 	rec := get(h, http.MethodGet, doc)
 	var body struct {
 		Resource string   `json:"resource"`
@@ -48,7 +48,7 @@ func TestBrowserMetadata(t *testing.T) {
 	if rec := get(h, http.MethodGet, "/.well-known/oauth-protected-resource"); strings.Contains(rec.Body.String(), "browser") {
 		t.Fatalf("messaging metadata changed: %s", rec.Body)
 	}
-	off, _ := browserHandler(t, "", nil)
+	off := browserHandler(t, "", nil)
 	if rec := get(off, http.MethodGet, doc); rec.Code != http.StatusNotFound {
 		t.Fatalf("a stage without a browser served %d", rec.Code)
 	}
@@ -56,7 +56,7 @@ func TestBrowserMetadata(t *testing.T) {
 
 func TestBrowserNeedsSignIn(t *testing.T) {
 	called := false
-	h, _ := browserHandler(t, "https://x.test/browser/mcp", http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }))
+	h := browserHandler(t, "https://x.test/browser/mcp", http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }))
 	rec := get(h, http.MethodPost, "/browser/mcp")
 	if rec.Code != http.StatusUnauthorized || called ||
 		!strings.Contains(rec.Header().Get("WWW-Authenticate"), "/.well-known/oauth-protected-resource/browser/mcp") {

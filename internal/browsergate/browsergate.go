@@ -163,6 +163,7 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if status == http.StatusUnauthorized || status == http.StatusForbidden || status >= 500 {
 		g.forget(t.id)
 	}
+	// #nosec G706 -- state is a fixed word or an AWS state name, never caller text
 	log.Printf("browser: from=%s status=%d acquire_ms=%d answer_ms=%d",
 		state, status, ready.Sub(started).Milliseconds(), g.now().Sub(ready).Milliseconds())
 }
@@ -347,7 +348,7 @@ func (g *Gateway) forward(w http.ResponseWriter, r *http.Request, body []byte, t
 	if client == nil {
 		client = http.DefaultClient
 	}
-	resp, err := client.Do(req)
+	resp, err := client.Do(req) // #nosec G704 -- the host is AWS's answer for a MicroVM of our image; IAM refuses others
 	if err != nil {
 		return 0, err
 	}
