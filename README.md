@@ -34,6 +34,7 @@ Full detail: [docs/PRD.md](docs/PRD.md) §4.
 | [docs/server.md](docs/server.md) | The Lambda's entry paths, the request pipeline, every tool explained |
 | [docs/cicd.md](docs/cicd.md) | The pipeline and every security gate on the road to prod |
 | [docs/infrastructure.md](docs/infrastructure.md) | The stacks, parameter flow, and IaC conventions |
+| [docs/browser.md](docs/browser.md) | The browser endpoint: Playwright in a MicroVM behind the same sign-in |
 | [docs/setup/github.md](docs/setup/github.md) | Repository and CI/CD configuration |
 | [docs/setup/dns.md](docs/setup/dns.md) | GoDaddy → Route 53 subdomain delegation |
 | [docs/setup/aws-prerequisites.md](docs/setup/aws-prerequisites.md) | SES, toll-free, Cognito prerequisites |

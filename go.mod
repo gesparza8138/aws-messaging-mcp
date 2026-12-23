@@ -1,6 +1,6 @@
 module github.com/gesparza8138/aws-messaging-mcp
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/aws/aws-lambda-go v1.54.0
@@ -11,6 +11,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.82.3
 	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.67.7
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.63.4
+	github.com/aws/aws-sdk-go-v2/service/lambdamicrovms v1.2.7
 	github.com/aws/aws-sdk-go-v2/service/pinpointsmsvoicev2 v1.33.2
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.107.3
 	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.67.0

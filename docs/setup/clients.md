@@ -43,6 +43,22 @@ with `scripts/update-my-ip.sh` when it changes (PRD R7).
 Then, in a Claude Code session: ask it to call the `hello` tool on
 `aws-messaging-dev`. The response echoes the stage and your Cognito `sub`.
 
+### Browser
+
+The browser is a second server on the same host, with the same client id. It is
+on dev only (see [browser.md](../browser.md)):
+
+```bash
+claude mcp add --transport http playwright https://dev.mcp.gabriel-esparza.com/browser/mcp \
+  --client-id 6giq64ctd72hqras9tb6udlkph \
+  --callback-port 8765 \
+  --scope user
+claude mcp login playwright
+```
+
+For claude.ai, add another custom connector with that URL and the dev hosted
+client id below.
+
 ### PRD R2 (Cognito PKCE metadata) - verified
 
 Cognito omits `code_challenge_methods_supported`; the current Claude Code and

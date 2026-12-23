@@ -7,5 +7,7 @@
   "RecipientAllowList=esparza.gabriel@gmail.com",
   "RateLimitPerHour=20",
   "RateLimitPerDay=100",
+  "BrowserName=playwright-mcp-dev",
+  "BrowserSecretPath=/playwright-mcp/dev",
   "ReservedConcurrency=5"
 ]

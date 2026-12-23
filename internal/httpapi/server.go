@@ -23,7 +23,14 @@ type Config struct {
 	Verifier TokenVerifier
 	// MCP is the Streamable HTTP handler; it is mounted at /mcp/ and /mcp.
 	MCP http.Handler
+	// Browser forwards to the Playwright server; nil leaves /browser/mcp out.
+	Browser http.Handler
 }
+
+const (
+	browserPath     = "/browser/mcp"
+	resourceDocPath = "/.well-known/oauth-protected-resource"
+)
 
 type principalKey struct{}
 
@@ -57,9 +64,20 @@ func NewHandler(cfg Config) http.Handler {
 			writeJSON(w, http.StatusOK, AuthorizationServerDocument(cfg.Settings))
 		})
 	}
+	if cfg.Settings.BrowserResourceURL != "" {
+		mux.HandleFunc("GET "+resourceDocPath+browserPath, func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, http.StatusOK, BrowserResourceDocument(cfg.Settings))
+		})
+	}
+	if cfg.Browser != nil {
+		mux.Handle(browserPath, cfg.Browser)
+	}
 	// Both spellings dispatch to the same handler; the MCP handler ignores the path.
-	mux.Handle("/mcp", cfg.MCP)
-	mux.Handle("/mcp/", cfg.MCP)
+	// The browser function has no messaging tools and leaves MCP nil.
+	if cfg.MCP != nil {
+		mux.Handle("/mcp", cfg.MCP)
+		mux.Handle("/mcp/", cfg.MCP)
+	}
 	// Public informational pages (edge allow-list exempts them): the landing
 	// page and the SMS opt-in disclosure that the toll-free verification form
 	// references (PRD M3-5).
@@ -137,8 +155,11 @@ func authMiddleware(cfg Config, next http.Handler) http.Handler {
 		}
 		principal, ok := authenticate(r.Context(), cfg, r.Header.Get("Authorization"))
 		if !ok {
-			w.Header().Set("WWW-Authenticate",
-				`Bearer resource_metadata="`+s.PublicBaseURL+`/.well-known/oauth-protected-resource"`)
+			doc := resourceDocPath
+			if path == browserPath {
+				doc += browserPath
+			}
+			w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+s.PublicBaseURL+doc+`"`)
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			return
 		}

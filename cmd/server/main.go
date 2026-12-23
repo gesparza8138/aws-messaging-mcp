@@ -17,12 +17,14 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/lambdamicrovms"
 	"github.com/aws/aws-sdk-go-v2/service/pinpointsmsvoicev2"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sesv2"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 
 	"github.com/gesparza8138/aws-messaging-mcp/internal/awsclients"
+	"github.com/gesparza8138/aws-messaging-mcp/internal/browsergate"
 	"github.com/gesparza8138/aws-messaging-mcp/internal/guardrails"
 
 	"github.com/gesparza8138/aws-messaging-mcp/internal/auth"
@@ -46,6 +48,20 @@ func main() {
 	if err != nil {
 		log.Fatalf("aws config: %v", err)
 	}
+	verifier := auth.NewVerifier(s.CognitoIssuer, s.AllowedClientIDs, auth.NewJWKSProvider(s.JWKSURL()))
+
+	// The browser function runs this same binary with only the gateway in it,
+	// so slow browser calls cannot use up the messaging function's capacity.
+	if prefix := os.Getenv("BROWSER_SECRET_PATH"); prefix != "" {
+		gateway, err := newBrowserGateway(ctx, awsCfg, prefix)
+		if err != nil {
+			log.Fatalf("browser gateway: %v", err)
+		}
+		handler := httpapi.NewHandler(httpapi.Config{Settings: s, Verifier: verifier, Browser: gateway})
+		lambda.Start((&lambdaadapter.Mux{HTTP: lambdaadapter.New(handler)}).Invoke)
+		return
+	}
+
 	deps := mcpserver.Deps{
 		Settings: s,
 		SES:      sesv2.NewFromConfig(awsCfg),
@@ -82,7 +98,7 @@ func main() {
 	}
 	handler := httpapi.NewHandler(httpapi.Config{
 		Settings: s,
-		Verifier: auth.NewVerifier(s.CognitoIssuer, s.AllowedClientIDs, auth.NewJWKSProvider(s.JWKSURL())),
+		Verifier: verifier,
 		MCP:      mcpserver.NewHandler(deps),
 	})
 
@@ -100,6 +116,24 @@ func main() {
 	log.Printf("listening on %s (stage %s)", *listen, s.Stage)
 	srv := &http.Server{Addr: *listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())
+}
+
+// newBrowserGateway reads how to start the Playwright MicroVM and the token
+// its server expects, both written by the playwright-mcp-local deploy.
+func newBrowserGateway(ctx context.Context, cfg aws.Config, prefix string) (*browsergate.Gateway, error) {
+	raw, err := fetchParameter(ctx, prefix+"/gateway")
+	if err != nil {
+		return nil, err
+	}
+	launch, err := browsergate.ParseLaunch(raw)
+	if err != nil {
+		return nil, err
+	}
+	token, err := fetchParameter(ctx, prefix+"/token")
+	if err != nil {
+		return nil, err
+	}
+	return &browsergate.Gateway{API: lambdamicrovms.NewFromConfig(cfg), Launch: launch, Token: token}, nil
 }
 
 // fetchParameter reads a decrypted SSM parameter (cold start only).
