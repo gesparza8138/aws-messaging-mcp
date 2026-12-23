@@ -19,6 +19,10 @@ var ScopesSupported = []string{
 	"msg/files:write",
 }
 
+// ScopeBrowser lets a caller use the browser at /browser/mcp. It is advertised
+// only there, so messaging clients neither ask for it nor hold it.
+const ScopeBrowser = "msg/browser:use"
+
 const (
 	defaultStage       = "dev"
 	defaultRegion      = "us-west-2"
@@ -33,6 +37,9 @@ type Settings struct {
 	AWSRegion string
 	// MCPResourceURL is the canonical RFC 9728 resource identifier.
 	MCPResourceURL string
+	// BrowserResourceURL is the RFC 9728 identifier of the browser endpoint;
+	// empty on stages without one.
+	BrowserResourceURL string
 	// PublicBaseURL is the origin clients reach the server on.
 	PublicBaseURL string
 	// CognitoIssuer is the user-pool issuer URL (the JWT iss claim).
@@ -139,6 +146,7 @@ func FromEnv(lookup Lookup) Settings {
 		AWSRegion:              get("AWS_REGION", defaultRegion),
 		MCPResourceURL:         resourceURL,
 		PublicBaseURL:          get("PUBLIC_BASE_URL", baseOf(resourceURL)),
+		BrowserResourceURL:     get("BROWSER_RESOURCE_URL", ""),
 		CognitoIssuer:          get("COGNITO_ISSUER", ""),
 		CognitoDomain:          get("COGNITO_DOMAIN", ""),
 		AllowedClientIDs:       splitCSV(get("ALLOWED_CLIENT_IDS", "")),

@@ -17,6 +17,15 @@ func ProtectedResourceDocument(s settings.Settings) map[string]any {
 	}
 }
 
+// BrowserResourceDocument is the same for the browser endpoint, which is a
+// resource of its own with its own scope.
+func BrowserResourceDocument(s settings.Settings) map[string]any {
+	doc := ProtectedResourceDocument(s)
+	doc["resource"] = s.BrowserResourceURL
+	doc["scopes_supported"] = []string{settings.ScopeBrowser}
+	return doc
+}
+
 // AuthorizationServerDocument is RFC 8414 metadata mirroring Cognito's
 // endpoints plus code_challenge_methods_supported, which Cognito omits and
 // some clients require for PKCE (PRD R2). Served in both modes; the
