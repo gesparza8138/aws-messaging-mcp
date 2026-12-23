@@ -1,6 +1,6 @@
 module github.com/gesparza8138/aws-messaging-mcp
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/aws/aws-lambda-go v1.54.0
